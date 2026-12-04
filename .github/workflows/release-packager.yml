@@ -192,6 +192,20 @@ jobs:
       - name: Install cargo-packager
         run: cargo binstall -y "cargo-packager@${{ inputs.packager-version }}"
 
+      # cargo-packager downloads AppRun with mode 0764 and copies it into the AppDir, where the
+      # umask leaves 0744, which appimagetool (since its 2026-11 builds) rejects: the others
+      # cannot run it. It downloads only what its cache lacks, so AppRun goes there first, at
+      # 0755. Same URL as cargo-packager's.
+      - name: Fetch AppRun (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
+          mkdir -p "$tools"
+          arch=$(uname -m)
+          curl -fsSL --retry 3 -o "$tools/AppRun-$arch" \
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-$arch"
+          chmod 755 "$tools/AppRun-$arch"
+
       # The package's metadata, and where corundum-framework-package (the NSIS template) and
       # the build output are.
       - name: Read the package
