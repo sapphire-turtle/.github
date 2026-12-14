@@ -18,6 +18,17 @@ all-features = true
 
 [advisories]
 yanked = "warn"
+# An ignore whose crate never reaches the report is allowed to sit unused.
+#
+# `unmaintained` defaults to the "workspace" scope: it only fails an advisory
+# that applies to a direct dependency of a workspace member. The entries below
+# name *unmaintained* advisories on crates that arrive transitively, so they
+# never error and therefore never register a hit — which, at the default
+# `unused-ignored-advisory = "warn"`, made `cargo deny check` exit 1 with
+# `advisory-not-detected` for every ignore, on repos that were otherwise clean.
+# The ignores stay as documentation of why each crate is tolerated; this line
+# stops cargo-deny from treating "nothing matched" as a failure.
+unused-ignored-advisory = "allow"
 # Every ignore needs a `reason`, so the next contributor can tell whether it is
 # still load-bearing. Re-check them when the dependency they name moves.
 ignore = [
