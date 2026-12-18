@@ -18,7 +18,7 @@ Call them as `sapphire-turtle/.github/.github/workflows/<file>@v1`.
 | Workflow | What it does |
 |---|---|
 | [`rust-ci.yml`](.github/workflows/rust-ci.yml) | Pull request CI: `fmt`, then clippy and the tests on Linux x86_64 (`test`) and on Linux aarch64, macOS and Windows (`test-platforms`) |
-| [`release-plz.yml`](.github/workflows/release-plz.yml) | release-plz `release` and `release-pr`, with `RELEASE_PLZ_TOKEN`; outputs which packages were released and their tags |
+| [`release-plz.yml`](.github/workflows/release-plz.yml) | release-plz `release` and `release-pr`, with the sapphire-turtle-releaser App's token (or `RELEASE_PLZ_TOKEN`); outputs which packages were released and their tags |
 | [`release-binary.yml`](.github/workflows/release-binary.yml) | Builds one binary for the four release platforms and attaches `<asset>-<os>-<arch>[.exe]` to a release; with `sign`, each with its minisign signature `<file>.sig`; Linux builds on Ubuntu 24.04 and fails a binary that needs a glibc newer than `max-glibc` (2.39) |
 | [`release-packager.yml`](.github/workflows/release-packager.yml) | Packages one desktop app with cargo-packager for Linux (an AppImage, x86_64 and aarch64), macOS (signed and notarized `.app`, a DMG) and Windows (NSIS, per user), signs every package with minisign, and attaches them and the app's update feed `<app-name>-latest.json` to a release |
 | [`release-velopack.yml`](.github/workflows/release-velopack.yml) | Deprecated by `release-packager.yml` (corundum-framework#103), kept for v1's callers: packs one desktop app as a Velopack package for Linux, macOS (signed and notarized with the repository's secrets) and Windows and attaches its installers and update files to a release; `channel-prefix` lets one release carry several apps |
@@ -81,7 +81,9 @@ git push origin v1.2.0 && git push -f origin v1
   stays `MIT OR Apache-2.0`. So an application repository has no
   license file at its root; each component's directory carries its own, and the README lists
   them. A repository that is all libraries keeps `LICENSE-MIT` / `LICENSE-APACHE` at the root.
-- **Secrets**: `RELEASE_PLZ_TOKEN` and, for a repository that publishes to crates.io,
+- **Secrets**: the organization's `RELEASE_PLZ_APP_CLIENT_ID` variable and
+  `RELEASE_PLZ_APP_PRIVATE_KEY` secret (the sapphire-turtle-releaser App; `RELEASE_PLZ_TOKEN`
+  is the fallback when they are not set) and, for a repository that publishes to crates.io,
   `CARGO_REGISTRY_TOKEN`.
 - **Dependabot**: Cargo patch updates are grouped into one `cargo-patch` pull request.
   Dependabot pull requests are reviewed and merged by hand; nothing auto-merges them.
