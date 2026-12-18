@@ -10,9 +10,16 @@ name: release-plz
 #       uses: sapphire-turtle/.github/.github/workflows/release-plz.yml@v1
 #       secrets: inherit
 #
-# Both commands use RELEASE_PLZ_TOKEN, not GITHUB_TOKEN: GitHub starts no
-# workflow for what GITHUB_TOKEN pushes, so a release PR opened with it never
-# runs CI and can never satisfy a ruleset's required checks.
+# Both commands use a token other than GITHUB_TOKEN: GitHub starts no workflow
+# for what GITHUB_TOKEN pushes, so a release PR opened with it never runs CI and
+# can never satisfy a ruleset's required checks. The token is, in order:
+#
+# - the sapphire-turtle-releaser GitHub App's installation token, when the
+#   organization variable RELEASE_PLZ_APP_CLIENT_ID is set (with the secret
+#   RELEASE_PLZ_APP_PRIVATE_KEY). The release PR is then authored by
+#   sapphire-turtle-releaser[bot], so the owner can approve it;
+# - otherwise the RELEASE_PLZ_TOKEN secret (a personal access token), whose
+#   owner authors the PR and so cannot approve it.
 #
 # Keep the caller's `concurrency` so two pushes' runs never race on the same
 # branch; within a run, release-pr waits for release (see below).
@@ -29,8 +36,10 @@ on:
         type: string
         default: ''
     secrets:
+      RELEASE_PLZ_APP_PRIVATE_KEY:
+        required: false
       RELEASE_PLZ_TOKEN:
-        required: true
+        required: false
       CARGO_REGISTRY_TOKEN:
         required: false
     outputs:
@@ -55,10 +64,17 @@ jobs:
       packages: ${{ steps.parse.outputs.packages }}
       tags: ${{ steps.parse.outputs.tags }}
     steps:
+      - id: app-token
+        if: vars.RELEASE_PLZ_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.RELEASE_PLZ_TOKEN }}
 
       # rustup installs the rust-toolchain.toml toolchain on first use.
       - name: Install the pinned toolchain
@@ -77,7 +93,7 @@ jobs:
         with:
           command: release
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.RELEASE_PLZ_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
       # Always produce valid JSON, so a caller's `fromJSON` never sees an empty
@@ -105,10 +121,17 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - id: app-token
+        if: vars.RELEASE_PLZ_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.RELEASE_PLZ_TOKEN }}
 
       - name: Install the pinned toolchain
         run: cargo --version
@@ -124,5 +147,5 @@ jobs:
         with:
           command: release-pr
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.RELEASE_PLZ_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
